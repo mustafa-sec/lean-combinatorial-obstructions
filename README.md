@@ -1,5 +1,7 @@
 # Lean 4 Combinatorial Obstruction Certificates
 
+[![Zenodo DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24837488.svg)](https://doi.org/10.5281/zenodo.24837488)
+
 Mustafa Ahmed · Independent Researcher · December 4, 2026 · v1.0.0
 
 Standalone Lean 4.36.0 kernel certificates (without Mathlib or `native_decide`) and documented structural obstruction results across four open combinatorial optimization problems: 4x4 integer matrix multiplication rank, eight-dimensional ternary cap sets (Few Shots P005), the covering design C(15, 9, 7) (Few Shots P015), and AES S-box Boolean circuit minimization over {AND, XOR, XNOR} (Few Shots P008).
