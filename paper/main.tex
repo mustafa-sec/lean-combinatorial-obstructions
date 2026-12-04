@@ -1,0 +1,265 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,booktabs,xcolor,array}
+\usepackage[skip=5pt]{caption}
+\usepackage[margin=1.0in,top=.90in,bottom=.88in]{geometry}
+\usepackage[colorlinks=true,allcolors=ink,pdfauthor={Mustafa Ahmed},pdftitle={Formalized Incumbent Certificates and Structural Obstructions for Four Open Combinatorial Optimization Problems}]{hyperref}
+\definecolor{ink}{RGB}{22,70,87}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\linespread{1.055}
+\renewcommand{\arraystretch}{1.10}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{1.2em}
+\raggedbottom
+
+\begin{document}
+\begin{center}
+{\Large\bfseries Formalized Incumbent Certificates and Structural Obstructions for Four Open Combinatorial Optimization Problems\par}
+\vspace{7pt}
+{\large Mustafa Ahmed}\par
+Independent Researcher \(\cdot\) \href{https://orcid.org/0009-0006-7874-8328}{ORCID 0009-0006-7874-8328}\par
+December 4, 2026
+\end{center}
+
+\textbf{Abstract.} We present four standalone Lean 4.36.0 kernel certificates (without Mathlib or \texttt{native\_decide}) together with exact structural obstruction results for four open discrete optimization problems: \(4\times 4\) integer matrix multiplication rank, eight-dimensional ternary cap sets (Few Shots P005), the covering design \(C(15,9,7)\) (Few Shots P015), and AES S-box Boolean circuit minimization over \(\{\mathrm{AND},\mathrm{XOR},\mathrm{XNOR}\}\) (Few Shots P008). None of these results establishes global optimality for its underlying open problem. Instead, each certifies a public incumbent or algebraic obstruction directly inside the Lean 4.36.0 kernel and pairs it with exact finite-family barriers ruling out broad families of isotropy transformations, symmetry subgroups, local exchanges, and bounded-window resynthesis. First, a gauge-invariant balanced trace product equal to \(1/4\) proves that no rational or \(2\)-adic sandwich isotropy in \(\mathrm{GL}_4(\mathbb{Q}_2)^3\) with per-term scaling can clear denominators of \(2\) from the rational rank-48 scheme of Dumas, Pernet, and Sedoglavic, while \(423\) binary dual certificates exclude all \(13{,}860{,}441\) labeled one-term, one-axis binary splits of three public rank-47 seeds from lifting modulo \(4\). Second, any \(513\)-cap in \(\mathbb{F}_3^8\) must delete at least \(11\) points from the \(512\)-point FunSearch incumbent and retain at most \(256\) of its \(2{,}048\) affine symmetries. Third, any direct \(269\)-block improvement of the \(270\)-block Fadlaoui--Galinier covering design requires removing at least \(5\) blocks and adding at least \(4\), and any single-block exchange path from a best \(2\)-hole deletion must climb to at least \(4\) uncovered targets. Fourth, on the \(101\)-gate NIST-interface AES S-box circuit, all \(4{,}667\) connected topologically convex cuts of widths \(1\) to \(6\) admit no \(1\)-gate saving, \(20{,}133\) of \(1{,}456{,}941\) cuts of widths \(5\) to \(14\) are ruled out, and the \(16\)-gate four-input nonlinear core is exactly optimal on its nine-output interface even with full joint observability freedom and external wire \texttt{g29} supplied at zero cost.
+
+\section{Overview and verification architecture}
+
+When automated search fails to improve a long-standing combinatorial incumbent, reporting only negative trial counts leaves the geometry of the search barrier undocumented. Separating what is ruled out exactly from what remains genuinely open requires two distinct layers of assurance: a small formal kernel that checks concrete incumbents and elementary algebraic identities without trusted external solvers, and auditable exact procedures (integer branch-and-bound, linear dual certificates, SAT UNSAT proofs, and exhaustive state-space traversal) that eliminate sharply specified families around each incumbent.
+
+Table~\ref{tab:summary} summarizes the four campaigns. Throughout this paper we keep the trust boundary explicit:
+\begin{enumerate}
+\item \textbf{Pure Lean 4.36.0 kernel layer.} Every module in the accompanying \href{https://github.com/mustafa-sec/lean-combinatorial-obstructions}{source repository} compiles with Lean 4.36.0 and its bundled \texttt{Std} library alone, uses neither Mathlib nor \texttt{native\_decide}, contains no \texttt{sorry}, \texttt{admit}, \texttt{axiom}, or \texttt{unsafe} declarations, replays cleanly under \texttt{leanchecker}, and depends only on standard Lean axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}, or no axioms).
+\item \textbf{Exact external obstruction layer.} Finite-family exclusions such as binary dual certificates, symmetry-subgroup branching, rational endpoint-charge bounds, breadth-first exchange exhaustion, SAT UNSAT decisions, and nonlinear-core enumeration are produced by standalone exact code and independently cross-checked on their stated finite domains.
+\item \textbf{Bounded search layer.} Large randomized or GPU-accelerated local searches (for example, \(78{,}335\) tested binary matrix-multiplication arrays, \(4{,}534{,}752\) cap-set repairs, and \(276{,}604{,}942\) covering-design Johnson shifts) are reported strictly as empirical effort and never cited as impossibility proofs.
+\end{enumerate}
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{Summary of the four certified incumbents, exact obstructions, and open complements.}\label{tab:summary}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.04in}>{\raggedright\arraybackslash}p{0.98in}>{\raggedright\arraybackslash}p{2.46in}>{\raggedright\arraybackslash}p{1.44in}@{}}
+\toprule
+Problem & Incumbent / target & Principal exact obstruction & Open complement \\
+\midrule
+\(4\times 4\) matrix multiplication over \(\mathbb{Z}\) & Rank 49 (\(\mathbb{Z}\)), 48 (\(\mathbb{Q}\)) / target 48 (\(\mathbb{Z}\)) & \(I_{4,12}=1/4\) rules out \(\mathrm{GL}_4(\mathbb{Q}_2)^3\) sandwich plus gauge clearing on DPS-48. All \(13{,}860{,}441\) labeled one-term splits of 3 rank-47 seeds fail mod 4. & Other rational orbits, deeper binary flip components, and odd-prime lifts (mod 9, 25, 225) \\
+\addlinespace[4pt]
+Cap sets in \(\mathbb{F}_3^8\) (Few Shots P005) & 512 points / target 513 (upper bound 771) & All 15 index-2 and 147 index-4 subgroups of \(\lvert\mathrm{Aut}\rvert=2{,}048\) cap at 512 (so \(\le 256\) retained symmetries). Endpoint charge proves \(\ge 11\) deletions. & Caps of size \(\ge 513\) deleting \(\ge 11\) points and keeping \(\le 256\) incumbent symmetries \\
+\addlinespace[4pt]
+Covering design \(C(15,9,7)\) (Few Shots P015) & 270 blocks / target 269 (interval 225 to 270) & Census of 2,986 pairs and 111,272 triples forces \(\ge 5\) removals for 4 additions. Exhaustive BFS over 8,409 states at cap \(\le 3\) forces paths to \(\ge 4\) holes. & Coordinated \(\ge 5\)-for-\(4\) trades, trajectories through \(\ge 4\) holes, or distinct designs \\
+\addlinespace[4pt]
+AES S-box circuit (Few Shots P008) & 101 gates / target 100 (AND, XOR, XNOR) & All 4,667 convex cuts of size 1 to 6 ruled out (20,133 of 1,456,941 at size 5 to 14). Exact 16-gate optimality of the 4-input core with joint observability and free \texttt{g29}. & 1,436,808 open cuts of size 7 to 14, cross-layer reuse, alternate cores, and general basis changes \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Four-by-four integer matrix multiplication rank}
+
+Strassen's \(2\times 2\) algorithm gives an integer \(4\times 4\) matrix multiplication scheme of rank \(49\) \cite{strassen}. Over \(\mathbb{F}_2\), AlphaTensor discovered rank-\(47\) decompositions \cite{alphatensor}, followed by independent binary flip schemes \cite{flips,fastmatrixf2}. Over \(\mathbb{Q}\), Dumas, Pernet, and Sedoglavic (DPS) published an explicit rank-\(48\) scheme with denominators dividing \(2\), \(1\), and \(8\) across its three factor modes \cite{dps25}. Whether an exact rank-\(48\) scheme exists over \(\mathbb{Z}\) remains open.
+
+\subsection{Gauge-invariant 2-adic denominator obstruction}
+
+Write a bilinear \(4\times 4\) matrix multiplication scheme of rank \(r\) in trace coordinates as triples \((U_i, V_i, W_i) \in \mathrm{Mat}_4(K)^3\) (\(1 \le i \le r\)) satisfying
+\[\sum_{i=1}^{r} \operatorname{tr}(U_i A)\operatorname{tr}(V_i B)\operatorname{tr}(W_i C) = \operatorname{tr}(ABC)\]
+for all \(A, B, C \in \mathrm{Mat}_4(K)\). For any ordered pair of term indices \((i, j)\), define the balanced crossed trace product
+\begin{equation}\label{eq:trace-inv}
+I_{ij} = \operatorname{tr}(V_i W_i U_j)\operatorname{tr}(V_j W_j U_i).
+\end{equation}
+
+\begin{theorem}\label{thm:mm-denom}
+The quantity \(I_{ij}\) in \eqref{eq:trace-inv} is invariant under every sandwich isotropy \((P, Q, R) \in \mathrm{GL}_4(K)^3\) acting by
+\[(U_i, V_i, W_i) \mapsto (P U_i Q^{-1},\, Q V_i R^{-1},\, R W_i P^{-1})\]
+and every nonzero per-term scaling \((U_i, V_i, W_i) \mapsto (a_i U_i, b_i V_i, c_i W_i)\) with \(a_i b_i c_i = 1\). In the pinned DPS rational rank-48 scheme (revision \texttt{510e8f34}), \(I_{4,12} = 1/4\). Consequently, no rational or \(2\)-adic sandwich isotropy in \(\mathrm{GL}_4(\mathbb{Q}_2)^3\) combined with per-term scaling yields an integral or \(2\)-adically integral representative of the DPS scheme.
+\end{theorem}
+
+\begin{proof}
+Under the sandwich action \((P, Q, R)\), the crossed matrix product \(V_i W_i U_j\) transforms to
+\[(Q V_i R^{-1})(R W_i P^{-1})(P U_j Q^{-1}) = Q (V_i W_i U_j) Q^{-1},\]
+so its trace is unchanged. Under per-term scaling with \(a_i b_i c_i = a_j b_j c_j = 1\), the two factors of \(I_{ij}\) acquire multipliers \(b_i c_i a_j\) and \(b_j c_j a_i\), whose product is \((a_i b_i c_i)(a_j b_j c_j) = 1\). Any representative with entries in \(\mathbb{Z}_2\) (in particular in \(\mathbb{Z}\)) has crossed traces in \(\mathbb{Z}_2\), forcing \(I_{ij} \in \mathbb{Z}_2\).
+
+In the pinned DPS matrices (mode least common denominators \(2\), \(1\), and \(8\), global scale \(16\) verifying all \(4{,}096\) tensor entries exactly), the integer-scaled matrices \((u_4, v_4, w_4)\) and \((u_{12}, v_{12}, w_{12})\) satisfy \(\operatorname{tr}(v_4 w_4 u_{12}) = -8\) and \(\operatorname{tr}(v_{12} w_{12} u_4) = -8\). Dividing by the product scale \(16\) gives both rational crossed traces equal to \(-1/2\), hence \(I_{4,12} = (-1/2)(-1/2) = 1/4\), which has \(2\)-adic valuation \(-2\) and does not lie in \(\mathbb{Z}_2\).
+\end{proof}
+
+Across all \(3{,}384\) pair-and-cyclic-mode trace products of the DPS scheme, \(64\) have even denominators while all \(48\) single-term traces \(\operatorname{tr}(U_i V_i W_i)\) are integers. The multiset of these products is also preserved by term permutations, cyclic mode rotations, and simultaneous transpose with mode reversal.
+
+\paragraph{Lean 4.36.0 certification.} In \texttt{lean/matmult48/DenominatorObstruction.lean}, the kernel directly verifies the scaled traces \texttt{first\_crossed\_trace} and \texttt{second\_crossed\_trace} (\(-8\)), the scaled identity \texttt{scaled\_certificate} (\(4 \cdot (-8)(-8) = 16 \cdot 16\)), the integer impossibility \texttt{no\_integral\_trace\_pair} (\(4xy \neq 1\) for \(x, y \in \mathbb{Z}\)), and rational per-term gauge cancellation \texttt{pair\_gauge}. In addition, \texttt{VerifyMatMult.lean} and \texttt{Rank49.lean} certify the \(49\)-term integer control scheme over every Lean core \texttt{Lean.Grind.Ring} (including noncommutative rings) via \(16\) output blocks of \(256\) integer identities.
+
+\subsection{Exhaustive mod-4 split-envelope obstruction and odd-prime deformations}
+
+For any binary decomposition \(F \equiv T \pmod 2\) lifted to its canonical \(\{0,1\}\) integer array, define \(b = (T - F)/2 \bmod 2\) and let \(J\) be the mod-\(2\) derivative of the tensor map at \(F\). A lift to \(\mathbb{Z}/4\mathbb{Z}\) exists if and only if \(J x = b\) is consistent over \(\mathbb{F}_2\). Splitting one binary term \((u, v, w)\) along its first factor into \((p, v, w)\) and \((p \oplus u, v, w)\) with \(p \notin \{0, u\}\) changes the integer sum by twice the bitmask of positions where \(p=1\) and \(u=0\), shifting \(b\) solely within the parent tangent space. Writing \(E = \mathbb{F}_2^{16}\), every child tangent space lies inside the linear envelope obtained by adjoining \(E \otimes E \otimes w\) and \(E \otimes v \otimes E\) to the parent image \(\operatorname{im}(J)\). Any dual vector \(y \in \mathbb{F}_2^{4096}\) annihilating this envelope with \(\langle y, b\rangle = 1\) simultaneously rules out all \((2^{16}-2)/2 = 32{,}767\) unordered splits for that labeled term and axis.
+
+\begin{table}[h]
+\centering\small
+\caption{Exhaustive mod-4 split-envelope dual certificates across three public binary rank-47 seeds.}\label{tab:mm-splits}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Rank-47 seed & Parent rank & Certified families & Envelope ranks & Union rank \\
+\midrule
+AlphaTensor NPZ \cite{alphatensor} & 2,117 & 141 / 141 & 2,457 to 2,475 & 4,096 \\
+\texttt{444-47-mod2.exp} \cite{flips} & 2,117 & 141 / 141 & 2,462 to 2,475 & 4,096 \\
+\texttt{gamma47\_B\_rank47.json} \cite{fastmatrixf2} & 2,117 & 141 / 141 & 2,463 to 2,475 & 4,096 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+As recorded in Table~\ref{tab:mm-splits}, all \(423\) labeled term-axis families across the three seeds carry verified dual contradiction vectors, eliminating all \(423 \times 32{,}767 = 13{,}860{,}441\) labeled one-term, one-axis binary splits from lifting modulo \(4\) (families may overlap or be symmetry-equivalent). In addition, a bounded binary search ledger tested \(78{,}335\) distinct arrays with zero mod-\(4\) or mod-\(8\) survivors.
+
+\paragraph{Open frontier.} Neither Theorem~\ref{thm:mm-denom} nor Table~\ref{tab:mm-splits} rules out integer rank \(48\) globally. The binary flip component beyond these split envelopes remains open. Moreover, because the DPS scheme has only powers of \(2\) in its denominators, it reduces cleanly modulo \(3, 9, 27, 81\) and \(5, 25, 125, 625\). Starting from its centered mod-\(3\) and mod-\(5\) reductions and taking one zero-free-coordinate Newton step (Jacobian rank \(2{,}153\), \(151\) free coordinates in both cases) produces valid lifts modulo \(9\) (changing \(1{,}071\) coefficients and \(32\) labeled trace products, introducing \(16\) products equal to \(4\) absent from the DPS reduction) and modulo \(25\) (changing \(858\) coefficients and \(128\) labeled trace products, introducing \(16\) products equal to \(14\)), with their centered CRT lift modulo \(225\) failing \(4{,}095\) of \(4{,}096\) integer equations. Both one-digit lifts exit the sandwich-and-gauge orbit of the published reduction, confirming that distinct modular deformations exist outside the obstructed orbit.
+
+\section{Eight-dimensional ternary cap sets (Few Shots P005)}
+
+A cap set in \(\mathbb{F}_3^8\) is a subset containing no three distinct points \(x, y, z\) with \(x + y + z = 0\). The published incumbent of size \(512\) was found by FunSearch \cite{funsearch}, while the Few Shots P005 benchmark targets \(513\) \cite{fewshots} and the literature upper bound is \(771\) \cite{karapetyan26}. Recent reflection-lift constructions improve dimensions \(9\) and \(11\) using two linear copies of the same \(512\)-point \(8\)-dimensional cap as outer layers \cite{holden26}.
+
+\subsection{Pure Lean 4.36.0 certification of the 512-point incumbent}
+
+In \texttt{lean/capset8/}, \texttt{Cap.lean} (229 lines) defines the trie verifier and \texttt{FunSearch.lean} (2,197 lines, SHA-256 \texttt{61f20f3b...e9ce}) certifies the 512-point cap. Points of \(\mathbb{F}_3^8\) are encoded directly as depth-\(8\) ternary words over an inductive three-element digit type with modular mate function \texttt{mate\_iff}. The cap is stored as a shared ternary trie (\texttt{node0} through \texttt{node146}). Rather than evaluating all \(\binom{512}{2} = 130{,}816\) pairs naively, the certificate constructs a DAG of \(1{,}798\) \texttt{Apart} and \texttt{Clean} lemmas sharing proofs across line permutations. The final theorems establish \texttt{listed\_cardinality} (\(512\)), \texttt{listed\_distinct} (no duplicates), and \texttt{no\_progression} (any three members with coordinatewise sum zero modulo \(3\) satisfy \(x = y\)) using only \texttt{propext} and \texttt{Quot.sound}.
+
+\subsection{Affine stabilizer and index-4 symmetry obstruction}
+
+Every one of the \(3{,}280\) parallel hyperplane triples in \(\mathbb{F}_3^8\) partitions the \(512\)-point incumbent into \(20\) distinct sorted profiles, with minimum fiber \(96\) and maximum \(208\). Exactly \(8\) directions have profile \((96, 208, 208)\) and \(8\) have profile \((112, 200, 200)\). Because the coordinates of the \(512\) points sum to zero and \(512 \equiv 2 \pmod 3\) is invertible, every affine stabilizer fixes the origin and is therefore linear. Constructing the invariant colored incidence graph on the \(512\) points and these \(16\) distinguished hyperplane directions, BLISS computes \(7\) generators whose restrictions extend to verified invertible matrices in \(\mathrm{GL}_8(\mathbb{F}_3)\), proving that the full affine stabilizer \(G\) of the FunSearch cap has order exactly \(2{,}048\) and partitions \(\mathbb{F}_3^8\) into \(48\) point orbits.
+
+For any subgroup \(H \le G\), an \(H\)-invariant cap selects a subset of \(H\)-orbits subject to internal line exclusions and two- or three-orbit line constraints. Because \(G\) is a finite \(2\)-group of order \(2^{11}\), every proper subgroup of index \(2\) or \(4\) is obtained by iterating parity kernels of valid group characters. Independent weighted-clique integer branch-and-bound certifies the following barrier:
+
+\begin{proposition}\label{prop:cap-sym}
+The maximum size of an \(H\)-invariant cap in \(\mathbb{F}_3^8\) equals \(512\) for the full stabilizer \(G\) (\(48\) orbits, excluded \(513\) in \(25\) branch nodes), for all \(15\) index-\(2\) subgroups of order \(1{,}024\) (\(669\) total nodes), and for all \(147\) distinct index-\(4\) subgroups of order \(512\) (\(34{,}911\) total nodes). Consequently, any cap of size at least \(513\) retains at most \(256\) of the incumbent's \(2{,}048\) affine symmetries.
+\end{proposition}
+
+\subsection{Exact deletion-radius obstruction and bounded search}
+
+Every one of the \(6{,}049\) points outside the \(512\)-point incumbent completes at least \(4\) lines with the incumbent, and exactly \(16\) outside points complete \(4\) lines (the origin alone completes \(256\)). Because the pairs completing lines through a fixed outside point \(w\) are pairwise disjoint inside the incumbent, admitting \(w\) requires deleting at least one endpoint from each of its \(k(w)\) blocking pairs, so \(w\) is eligible after \(d\) deletions only if \(k(w) \le d\).
+
+\begin{proposition}\label{prop:cap-radius}
+Suppose \(d\) points are removed from the \(512\)-point FunSearch incumbent. Assign each removed endpoint of each eligible outside point \(w\) (having degree \(k(w) \le d\)) a fractional charge of \(1/k(w)\). Then every admitted outside point receives total charge at least \(1\), so the number of additions is bounded above by the floor of the sum of the \(d\) largest endpoint charges. Evaluating these exact rational sums yields Table~\ref{tab:cap-radius}. In particular, any distinct cap of size at least \(512\) must delete at least \(11\) incumbent points.
+\end{proposition}
+
+\begin{table}[ht]
+\centering\small
+\caption{Exact rational endpoint-charge bounds on additions after \(d\) deletions from the 512-cap.}\label{tab:cap-radius}
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+Deletions \(d\) & Eligible outsiders & Max endpoint charge & Rational sum bound & Integer upper bound \\
+\midrule
+1 to 3 & 0 & \(0\) & \(0\) & 0 \\
+4 to 7 & 16 & \(1/4\) & \(d/4\) & 1 \\
+8 to 9 & 32 & \(1/4\) & \(d/4\) & 2 \\
+10 & 96 & \(3/4\) & \(15/2\) & 7 \\
+11 & 288 & \(69/44\) & \(69/4\) & 17 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Additional exact models closed \(596\) of \(597\) fixed-point cavities (all \(64\) uniform cavities with \(400\) to \(470\) fixed points, all \(512\) targeted cavities certified by explicit conflict matchings, all \(12\) two-hyperplane cavities, and \(8\) of \(9\) coset cavities) at optimum \(512\), leaving one six-coset \(272\)-fixed-point instance open at \([512, 526]\). Separately, across all \(645{,}120\) signed coordinate permutations (\(168\) distinct outer images) pairing two outer Calderbank--Fishburn \(236\)-caps, the exact family optimum is \(496\) (matching Edel's \(496\)-cap baseline \cite{edel04}). Bounded GPU ruin-and-recreate search executed \(4{,}534{,}752\) reported repairs (\(33{,}888\) in the initial worker plus \(4{,}500{,}864\) in the continuation worker), finding changed caps up to size \(509\) and overall best \(512\). Caps of size \(513\) that delete at least \(11\) incumbent points and retain at most \(256\) incumbent symmetries (or carry unrelated symmetries) remain open.
+
+\section{The covering design \texorpdfstring{\(C(15, 9, 7)\)}{C(15, 9, 7)} (Few Shots P015)}
+
+A \((15, 9, 7)\) covering design is a family of \(9\)-element blocks from a \(15\)-element universe such that every one of the \(\binom{15}{7} = 6{,}435\) seven-element subsets is contained in at least one block. The standing public incumbent has \(270\) blocks, constructed by Fadlaoui and Galinier \cite{fadlaoui10} and archived in the La Jolla Coverings Repository \cite{ljcr} and Few Shots P015 \cite{fewshots}. Combining Krug's lower bound \(C(12,6,4)=41\) \cite{krug26} with three Sch\"onheim point-incidence steps (\(\lceil 13\cdot 41/7\rceil = 77\), \(\lceil 14\cdot 77/8\rceil = 135\), \(\lceil 15\cdot 135/9\rceil = 225\)) gives the supported interval \(225 \le C(15,9,7) \le 270\). In the \(270\)-block incumbent, the counts of targets covered \(1\) through \(8\) times are \(4{,}640\), \(977\), \(368\), \(352\), \(32\), \(12\), \(50\), and \(4\), totaling \(6{,}435\) targets and \(9{,}720\) incidences.
+
+\subsection{Pure Lean 4.36.0 certification and negative controls}
+
+The project \texttt{lean/covering15\_9\_7/} contains \texttt{Coverage.lean} (144 lines) and \texttt{Incumbent.lean} (158 lines). Subsets of \(\{0,\ldots,14\}\) are encoded as \(15\)-bit natural numbers below \(32{,}768\). The verifier builds exact characteristic bitsets \texttt{weightBits 15 7} and \texttt{unionBits design} and proves two general soundness theorems: \texttt{weight\_complete} (every \(15\)-bit mask of cardinality \(7\) has its bit set in \texttt{weightBits 15 7}) and \texttt{subsets\_sound} (every bit set in \texttt{subsetsBits 15 b} is a submask of \texttt{b}). Kernel reduction (\texttt{decide +kernel}) then proves \texttt{count\_bound} (\(270\)), \texttt{valid\_blocks} (strictly increasing, duplicate-free, cardinality \(9\)), and \texttt{covers} (every \(7\)-subset is contained in a listed block). Two kernel negative controls confirm soundness on boundary failures: the complete \(270\)-block design is rejected against the strict goal \texttt{design.length < 270}, and the best \(269\)-block single deletion (covering \(6{,}433\) of \(6{,}435\) targets) is rejected on \texttt{Cover15.check design 269 = true}.
+
+\subsection{Minimum edit distance and bounded-hole exchange barrier}
+
+Every incumbent block has private targets (covered uniquely by that block) whose union spans all \(9\) of its points, so no single outsider block can replace an incumbent block. Exhaustive small-trade and exchange-graph traversals establish two sharp local barriers:
+
+\begin{proposition}\label{prop:cov-barriers}
+Around the \(270\)-block Fadlaoui--Galinier incumbent:
+\begin{enumerate}
+\item \textbf{Minimum edit distance.} Among all \(2{,}986\) distinct outsider pairs covering at least one incumbent private family, \(2{,}984\) cover one family, \(2\) cover two families (both yielding valid neutral \(2\)-for-\(2\) exchanges), and \(0\) cover three. Among all \(111{,}272\) relevant outsider triples (\(29{,}588\) minimal triples for a private family), \(105{,}444\) cover one family, \(5{,}826\) cover two, \(2\) cover three, and \(0\) cover four. Therefore any direct \(269\)-block improvement from the incumbent requires removing at least \(5\) published blocks and adding at least \(4\).
+\item \textbf{Bounded-hole exchange barrier.} Exactly \(4\) single-block deletions from the incumbent expose only \(2\) uncovered targets. Starting from all \(4\) seeds at size \(269\), exhaustive breadth-first search over arbitrary single-block removals and arbitrary \(9\)-block additions exhausts \(72\) distinct states under hole cap \(2\) and \(8{,}409\) distinct states under hole cap \(3\) (\(72\) with \(2\) holes and \(8{,}337\) with \(3\) holes), with zero \(1\)-hole or \(0\)-hole states. Every single-block exchange path from a best deletion must therefore pass through a state with at least \(4\) uncovered targets before reducing holes.
+\end{enumerate}
+\end{proposition}
+
+A separate traversal found that the \(1\)- and \(2\)-block neutral exchange component around the incumbent contains exactly \(15\) labeled complete covers and \(20\) undirected edges, all retaining minimum deletion loss \(2\). Eight exact ruin-and-recreate MIP draws (removing \(k \in \{25, 35, 45, 60\}\) random or clustered blocks) all certified exact minimum repair \(k\) with portable integer dual certificates. Five symmetry-invariant orbit MIPs proved exact group-restricted optima: \(\mathrm{GL}(4,2)\) (\(525\)), \(S_7 \times S_8\) (\(1{,}407\)), \(\mathrm{PSL}(2,7)\) (\(315\), independently verified in \(308{,}203\) integer branch nodes), and two \(A_5\) actions (\(310\) and \(315\)). Bounded Johnson-shift local search scored \(276{,}604{,}942\) candidate shifts across four seeds, peaking at \(2\) holes. Coordinated \(\ge 5\)-for-\(4\) trades, paths crossing \(\ge 4\) holes, and structurally distinct designs remain open, and no new global lower bound on \(C(15,9,7)\) is implied.
+
+\section{AES S-box circuit complexity (Few Shots P008)}
+
+The Few Shots P008 benchmark \cite{fewshots} seeks the smallest straight-line Boolean circuit computing the \(8\)-bit AES S-box \cite{fips197} using only two-input \(\mathrm{AND}\), \(\mathrm{XOR}\), and \(\mathrm{XNOR}\) gates with distinct already-defined operand wires, unrestricted fan-out, and no free constants or inverters (extending classical tower-field gate minimization \cite{boyar10,boyar12}). Starting from a \(106\)-gate baseline, a sequence of public improvements reached \(101\) gates (\texttt{aes101-nist-interface-resub}, \(33\) AND, \(40\) XOR, \(28\) XNOR, depth \(44\), canonical hash \texttt{9371891b...0093}, built from a public NIST \(104\)-gate circuit). The benchmark target is \(100\) gates.
+
+\subsection{Pure Lean 4.36.0 certification against FIPS 197 field arithmetic}
+
+The project \texttt{lean/aes\_sbox/} contains \texttt{Checker.lean} (45 lines) and \texttt{Incumbent.lean} (169 lines). Circuits are evaluated in bitsliced form on \texttt{BitVec 256}, while \texttt{fieldSbox} independently implements multiplication in \(\mathrm{GF}(2^8) = \mathbb{F}_2[X]/(X^8 + X^4 + X^3 + X + 1)\), computes \(x^{254}\) via seven squarings, and applies the FIPS 197 affine transformation. Kernel reduction certifies \texttt{valid\_wiring}, \texttt{score} (\(101\)), \texttt{threshold} (\(\le 101\), using no axioms), \texttt{input\_encoding}, \texttt{fips197} (table agreement), and \texttt{fips197\_field} (agreement with \texttt{fieldSbox} for every \texttt{x : Fin 256}, using only \texttt{propext} and \texttt{Quot.sound}). A negative control mutating gate \(0\) from XOR to AND and tightening the threshold to \(100\) produces two independent Lean kernel rejections.
+
+\subsection{Connected convex cut obstructions and exact 16-gate core optimality}
+
+A window is a connected induced subgraph of gates that is topologically convex (containing all gates on directed paths between its members). Single-wire observability misses reconvergent cancellation: while \(53\) of \(101\) gates are observable on all \(256\) bytes (minimum \(192\)), \(1{,}498\) of \(5{,}050\) wire pairs exhibit joint-flip compensation on at least one byte.
+
+Combining joint-observability relaxation enumeration with CaDiCaL SAT UNSAT proofs ruled out a \(1\)-gate saving on \textbf{all \(4{,}667\) connected convex cuts of widths \(1\) through \(6\)} (width counts \(101, 142, 265, 543, 1{,}154, 2{,}462\)). At widths \(5\) through \(14\), the circuit contains \(1{,}456{,}941\) connected convex cuts. Reconciling all exact cut screens (\(75{,}510{,}565\) joint cofactor evaluations, \(27{,}554\) grouped-input screens yielding \(923\) additional infeasibilities, and bounded CaDiCaL runs) formally rules out \(20{,}133\) cuts while leaving \(1{,}436{,}808\) open (Table~\ref{tab:aes-cuts}), and bitsliced breadth search tested \(4{,}092{,}762\) proposed replacements across all \(256\) bytes with zero valid reductions.
+
+\begin{table}[h]
+\centering\small
+\caption{Connected convex cuts of widths 5 through 14 in the 101-gate AES S-box incumbent.}\label{tab:aes-cuts}
+\begin{tabular}{@{}rrrr|rrrr@{}}
+\toprule
+Width & Convex cuts & Ruled out & Open & Width & Convex cuts & Ruled out & Open \\
+\midrule
+5 & 1,154 & 1,154 & 0 & 10 & 48,032 & 3,483 & 44,549 \\
+6 & 2,462 & 2,462 & 0 & 11 & 97,867 & 281 & 97,586 \\
+7 & 5,218 & 2,891 & 2,327 & 12 & 194,396 & 31 & 194,365 \\
+8 & 11,009 & 4,208 & 6,801 & 13 & 374,730 & 0 & 374,730 \\
+9 & 23,126 & 5,623 & 17,503 & 14 & 698,947 & 0 & 698,947 \\
+\midrule
+\multicolumn{4}{@{}l}{\textbf{Total (widths 5 to 14): 1,456,941}} & \multicolumn{4}{r@{}}{\textbf{Ruled out: 20,133 \(\cdot\) Open: 1,436,808}} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proposition}\label{prop:aes-core}
+Consider the \(16\)-gate nonlinear core of the \(101\)-gate incumbent (submitted gates \texttt{g42} through \texttt{g55}, \texttt{g58}, and \texttt{g59}), which takes \(4\) inputs and exports \(9\) distinct functions. Testing all \(512\) simultaneous boundary vectors on every AES input byte per \(4\)-bit core tuple shows that all \(512\) combinations are permitted at input tuple \(0\), while exactly \(1\) boundary vector is forced at each of the \(15\) nonzero tuples. Exhaustive search over all \(127\) nonempty omission subsets of the \(7\) original internal helpers proves that no \(15\)-gate realization over \(\{\mathrm{AND},\mathrm{XOR},\mathrm{XNOR}\}\) exists:
+\begin{enumerate}
+\item matching the full \(16\)-tuple truth table (\(546{,}348{,}796\) candidates),
+\item matching only the \(15\) forced tuples under exact joint observability (\(546{,}334{,}886\) candidates), and
+\item even with external wire \texttt{g29} (the unique non-descendant external wire whose value is a function of the \(4\) core inputs on all \(15\) forced tuples) supplied at zero gate cost (\(2{,}799{,}351{,}965\) novel-function candidates).
+\end{enumerate}
+Hence \(16\) gates are necessary and sufficient on this \(4\)-input, \(9\)-output interface under its exact joint observability freedom.
+\end{proposition}
+
+A positive control removing one required helper and allowing one new gate recovered a valid \(16\)-gate core, independently replayed on all \(16\) tuples. Four supplementary exact exclusions cover nearby families. First, all \(101\) single-root fanout-free cones (sizes \(1\) to \(4\)) and all \(5{,}050\) two-root pairs admit no \(1\)-gate saving over all surviving divisors. Second, no \(100\)-gate circuit exists in the distinct-truth library with at most one new function (among \(16{,}458\) one-gate helpers, \(103\) permit dropping one original nonoutput function and \(0\) permit dropping two). Third, across all \(2{,}040\) semilinear input transforms \(x \mapsto a x^{2^j}\) with compensating output maps in the fixed-core, separate-layer, formal-linear-interface family, \(2{,}039\) are ruled out by nonunit-form counting and the identity requires one extra gate beyond its \(16+60+24=100\) count because its \(14\) transposed nonunit forms do not close under XOR, making \(101\) optimal in this family. Fourth, neutral-walk search (\(761{,}239\) initial roots plus \(157{,}619\) roots from \(103\) single-exchange seeds) remained at \(101\). Global optimality of \(101\) gates remains open: \(1{,}436{,}808\) cuts of widths \(7\) to \(14\), cross-layer reuse, external wires that vary within a core-input fiber, alternate nonlinear cores, and general invertible basis changes lie outside these proofs.
+
+\section{Formal verification summary and reproducibility}
+
+All four Lean 4.36.0 projects live under \texttt{lean/} in the \href{https://github.com/mustafa-sec/lean-combinatorial-obstructions}{companion repository}. From the repository root, \texttt{./verify\_all.sh} sequentially checks static source hygiene (forbidding \texttt{sorry}, \texttt{admit}, \texttt{native\_decide}, \texttt{axiom}, and \texttt{unsafe} outside comments), builds every target on a single thread with zero warnings, replays every compiled \texttt{.olean} module in an independent \texttt{lake env leanchecker -v} process, and enforces strict \texttt{\#print axioms} checks across all \(21\) principal theorems listed in Table~\ref{tab:lean}.
+
+\begin{table}[ht]
+\centering\footnotesize
+\caption{Standalone Lean 4.36.0 projects verified by \texttt{verify\_all.sh} (zero \texttt{native\_decide}).}\label{tab:lean}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.98in}>{\raggedright\arraybackslash}p{1.52in}>{\raggedright\arraybackslash}p{2.12in}>{\raggedright\arraybackslash}p{1.30in}@{}}
+\toprule
+Project & Modules replayed & Principal certified endpoints & Allowed axioms \\
+\midrule
+\texttt{matmult48} & \texttt{DenominatorObstruction}, \texttt{VerifyMatMult}, \texttt{Rank49} & \texttt{first\_crossed\_trace}, \texttt{second\_crossed\_trace}, \texttt{scaled\_certificate}, \texttt{no\_integral\_trace\_pair}, \texttt{pair\_gauge}, \texttt{Witness.size}, \texttt{Witness.certificate} & \texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound} (subset) \\
+\addlinespace[4pt]
+\texttt{capset8} & \texttt{Cap}, \texttt{FunSearch} & \texttt{cardinality}, \texttt{listed\_cardinality}, \texttt{listed\_distinct}, \texttt{no\_progression} & \texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound} (subset) \\
+\addlinespace[4pt]
+\texttt{covering15\_9\_7} & \texttt{Coverage}, \texttt{Incumbent} & \texttt{count\_bound}, \texttt{verified}, \texttt{valid\_blocks}, \texttt{covers} & \texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound} (subset) \\
+\addlinespace[4pt]
+\texttt{aes\_sbox} & \texttt{Checker}, \texttt{Incumbent} & \texttt{valid\_wiring}, \texttt{score}, \texttt{threshold}, \texttt{input\_encoding}, \texttt{fips197}, \texttt{fips197\_field} & \texttt{propext}, \texttt{Quot.sound} (subset, none for \texttt{threshold}) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begingroup\small
+\begin{thebibliography}{17}
+\setlength{\itemsep}{3pt}
+\bibitem{strassen} V. Strassen. \href{https://doi.org/10.1007/BF02165411}{Gaussian elimination is not optimal}. Numer. Math. 13 (1969), 354--356.
+\bibitem{alphatensor} A. Fawzi, M. Balog, A. Huang, T. Hubert, B. Romera-Paredes, M. Barekatain, A. Novikov, F. J. R. Ruiz, J. Schrittwieser, G. Swirszcz, D. Silver, D. Hassabis, and P. Kohli. \href{https://doi.org/10.1038/s41586-022-05172-4}{Discovering faster matrix multiplication algorithms with reinforcement learning}. Nature 610 (2022), 47--53.
+\bibitem{flips} M. Kauers and J. Moosbauer. \href{https://arxiv.org/abs/2212.01175}{Flip graphs for matrix multiplication}. Proc. ISSAC 2023 (arXiv:2212.01175).
+\bibitem{fastmatrixf2} FastMatrixF2. \href{https://github.com/big-brain-zaru/FastMatrixF2/tree/5fd32f680acf2a7708ea6a2d40d10f7e7537957c}{Binary rank-47 release (\texttt{gamma47\_B\_rank47.json})}. Revision \texttt{5fd32f6}.
+\bibitem{dps25} J.-G. Dumas, C. Pernet, and A. Sedoglavic. \href{https://arxiv.org/abs/2506.13242}{Strassen's algorithm is not optimal over \(\mathbb{Q}\) for \(4\times 4\) matrix multiplication}. arXiv:2506.13242 (2025). Pinned matrices at \texttt{jgdumas/plinopt} revision \texttt{510e8f34}.
+\bibitem{funsearch} B. Romera-Paredes, M. Barekatain, A. Novikov, M. Balog, M. P. Kumar, E. Dupont, F. J. R. Ruiz, J. S. Ellenberg, P. Wang, O. Fawzi, P. Kohli, and A. Fawzi. \href{https://doi.org/10.1038/s41586-023-06924-6}{Mathematical discoveries from program search with large language models}. Nature 625 (2024), 468--475.
+\bibitem{edel04} Y. Edel. \href{https://doi.org/10.1023/B:DESI.0000015894.08819.30}{Extensions of generalized product caps}. Des. Codes Cryptogr. 31 (2004), 5--14.
+\bibitem{karapetyan26} D. Karapetyan and S. Karapetyan. \href{https://arxiv.org/abs/2601.16917}{Upper bounds for cap sets in small dimensions}. arXiv:2601.16917 (2026).
+\bibitem{holden26} M. Holden. \href{https://arxiv.org/abs/2611.19543}{Reflection-lift constructions for higher-dimensional cap sets}. arXiv:2611.19543 (2026).
+\bibitem{fadlaoui10} K. Fadlaoui and P. Galinier. \href{https://publications.polymtl.ca/2650/1/EPM-RT-2010-01_Fadlaoui.pdf}{Covering designs constructed by using the TS-CD algorithm}. Technical Report EPM-RT-2010-01, \'Ecole Polytechnique de Montr\'eal (2010).
+\bibitem{ljcr} D. Gordon. \href{https://doi.org/10.5281/zenodo.19735294}{La Jolla Coverings Repository}. Zenodo dataset (v1.2 / v1.2.1, 2026).
+\bibitem{krug26} T. Krug. \href{https://arxiv.org/abs/2607.23766}{Lower bounds for small covering designs}. arXiv:2607.23766 (2026).
+\bibitem{fips197} National Institute of Standards and Technology. \href{https://doi.org/10.6028/NIST.FIPS.197-upd1}{Advanced Encryption Standard (AES)}. Federal Information Processing Standards Publication 197, Update 1 (2023).
+\bibitem{boyar10} J. Boyar and R. Peralta. \href{https://doi.org/10.1007/978-3-642-13193-6_16}{A new combinational logic minimization technique with applications to cryptology}. Proc. SEA 2010, LNCS 6049, 178--189.
+\bibitem{boyar12} J. Boyar and R. Peralta. \href{https://doi.org/10.1007/978-3-642-30057-8_9}{A small depth-16 circuit for the AES S-box}. Proc. IFIP SEC 2012, 287--298.
+\bibitem{fewshots} Few Shots Benchmark. \href{https://few-shots.ai/}{Open combinatorial certificate benchmarks P005, P008, and P015}. Pinned repository revision \texttt{c12acc4e} (2026).
+\bibitem{lean4} L. de Moura and S. Ullrich. \href{https://doi.org/10.1007/978-3-030-79876-5_37}{The Lean 4 theorem prover and programming language}. Proc. CADE-28 (2021), LNCS 12699, 625--635.
+\end{thebibliography}
+\endgroup
+\end{document}

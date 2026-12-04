@@ -1,0 +1,33 @@
+{
+  "title": "Formalized Incumbent Certificates and Structural Obstructions for Four Open Combinatorial Optimization Problems",
+  "upload_type": "software",
+  "description": "Standalone Lean 4.36.0 kernel certificates (without Mathlib or native_decide) and documented structural obstruction results for four open discrete optimization problems: 4x4 integer matrix multiplication rank, eight-dimensional ternary cap sets (Few Shots P005), the covering design C(15, 9, 7) (Few Shots P015), and AES S-box Boolean circuit minimization over {AND, XOR, XNOR} (Few Shots P008). Includes a camera-ready preprint and a sequential leanchecker and axiom-audit verification script.",
+  "creators": [
+    {
+      "name": "Ahmed, Mustafa",
+      "affiliation": "Independent Researcher",
+      "orcid": "0009-0006-7874-8328"
+    }
+  ],
+  "license": "MIT",
+  "access_right": "open",
+  "language": "eng",
+  "version": "1.0.0",
+  "keywords": [
+    "Lean 4",
+    "formal verification",
+    "combinatorial optimization",
+    "matrix multiplication tensor rank",
+    "cap sets",
+    "covering designs",
+    "AES S-box circuit complexity",
+    "structural obstructions"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/mustafa-sec/lean-combinatorial-obstructions",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+name = "matmult48"
+version = "1.0.0"
+defaultTargets = ["DenominatorObstruction", "VerifyMatMult", "Rank49"]
+
+[[lean_lib]]
+name = "DenominatorObstruction"
+
+[[lean_lib]]
+name = "VerifyMatMult"
+
+[[lean_lib]]
+name = "Rank49"

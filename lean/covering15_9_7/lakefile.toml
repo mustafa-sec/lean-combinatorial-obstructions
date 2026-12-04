@@ -1,0 +1,9 @@
+name = "covering15_9_7"
+version = "1.0.0"
+defaultTargets = ["Coverage", "Incumbent"]
+
+[[lean_lib]]
+name = "Coverage"
+
+[[lean_lib]]
+name = "Incumbent"

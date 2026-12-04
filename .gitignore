@@ -1,0 +1,11 @@
+.lake/
+.verification/
+.work/
+*.aux
+*.log
+*.out
+*.fls
+*.fdb_latexmk
+__pycache__/
+*.pyc
+.DS_Store

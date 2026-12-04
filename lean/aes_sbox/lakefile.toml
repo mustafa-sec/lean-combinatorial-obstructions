@@ -1,0 +1,9 @@
+name = "aes_sbox"
+version = "1.0.0"
+defaultTargets = ["Checker", "Incumbent"]
+
+[[lean_lib]]
+name = "Checker"
+
+[[lean_lib]]
+name = "Incumbent"

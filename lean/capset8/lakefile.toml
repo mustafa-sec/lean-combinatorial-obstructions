@@ -1,0 +1,9 @@
+name = "capset8"
+version = "1.0.0"
+defaultTargets = ["Cap", "FunSearch"]
+
+[[lean_lib]]
+name = "Cap"
+
+[[lean_lib]]
+name = "FunSearch"
